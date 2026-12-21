@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"claude-powerline/theme"
+	"pigo-statusline/theme"
 )
 
 const (
@@ -20,7 +20,7 @@ type ansiColors struct {
 }
 
 func detectTrueColor() bool {
-	if v := strings.ToLower(strings.TrimSpace(os.Getenv("CLAUDE_POWERLINE_COLOR"))); v != "" {
+	if v := strings.ToLower(strings.TrimSpace(os.Getenv("PIGO_STATUSLINE_COLOR"))); v != "" {
 		return v == "truecolor" || v == "24bit"
 	}
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("TERM_PROGRAM"))) {

@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"claude-powerline/theme"
+	"pigo-statusline/theme"
 )
 
 type Config struct {
@@ -92,13 +92,13 @@ func splitFlag(a string) (name, val string, ok bool) {
 	return a, "", true
 }
 
-// loadConfigFile merges the user config (~/.claude/claude-powerline.json or
+// loadConfigFile merges the user config (~/.claude/pigo-statusline.json or
 // --config path). CLI flags still win because applyArgs runs afterwards.
 func loadConfigFile(cfg *Config) {
-	path := os.Getenv("CLAUDE_POWERLINE_CONFIG")
+	path := os.Getenv("PIGO_STATUSLINE_CONFIG")
 	if path == "" {
 		if home, err := os.UserHomeDir(); err == nil && home != "" {
-			path = home + "/.claude/claude-powerline.json"
+			path = home + "/.claude/pigo-statusline.json"
 		}
 	}
 	if path == "" {
@@ -161,15 +161,15 @@ func loadConfigFile(cfg *Config) {
 	}
 }
 
-// loadEnv applies CLAUDE_POWERLINE_* overrides on top of defaults.
+// loadEnv applies PIGO_STATUSLINE_* overrides on top of defaults.
 func loadEnv(cfg *Config) {
-	if v := os.Getenv("CLAUDE_POWERLINE_STYLE"); v != "" {
+	if v := os.Getenv("PIGO_STATUSLINE_STYLE"); v != "" {
 		cfg.Style = v
 	}
-	if v := os.Getenv("CLAUDE_POWERLINE_THEME"); v != "" {
+	if v := os.Getenv("PIGO_STATUSLINE_THEME"); v != "" {
 		cfg.Theme = v
 	}
-	if v := os.Getenv("CLAUDE_POWERLINE_BAR"); v != "" {
+	if v := os.Getenv("PIGO_STATUSLINE_BAR"); v != "" {
 		cfg.BarStyle = v
 	}
 }

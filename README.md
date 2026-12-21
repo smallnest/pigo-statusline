@@ -1,4 +1,4 @@
-# claude-powerline
+# pigo-statusline
 
 A fast, zero-dependency Go powerline statusline for Claude Code, following the layout and visual style of [agybar](https://github.com/smallnest/agybar).
 
@@ -17,7 +17,7 @@ A fast, zero-dependency Go powerline statusline for Claude Code, following the l
 ## Install
 
 ```bash
-go build -o ~/.local/bin/claude-powerline .
+go build -o ~/.local/bin/pigo-statusline .
 ```
 
 Then point Claude Code at it in `~/.claude/settings.json`:
@@ -26,7 +26,7 @@ Then point Claude Code at it in `~/.claude/settings.json`:
 {
   "statusLine": {
     "type": "command",
-    "command": "~/.local/bin/claude-powerline"
+    "command": "~/.local/bin/pigo-statusline"
   }
 }
 ```
@@ -35,7 +35,7 @@ Then point Claude Code at it in `~/.claude/settings.json`:
 
 Priority: CLI flags > environment variables > config file > defaults.
 
-Config file: `~/.claude/claude-powerline.json` (or `CLAUDE_POWERLINE_CONFIG`):
+Config file: `~/.claude/pigo-statusline.json` (or `PIGO_STATUSLINE_CONFIG`):
 
 ```json
 {
@@ -53,7 +53,7 @@ Config file: `~/.claude/claude-powerline.json` (or `CLAUDE_POWERLINE_CONFIG`):
 
 Flags: `--style`, `--theme`, `--bar`, `--charset`, `--dir-style`, `--compact-at`, `--colors '<json>'`.
 
-Environment: `CLAUDE_POWERLINE_STYLE`, `CLAUDE_POWERLINE_THEME`, `CLAUDE_POWERLINE_BAR`, `CLAUDE_POWERLINE_CONFIG`, `CLAUDE_POWERLINE_COLOR` (`truecolor` | `256`).
+Environment: `PIGO_STATUSLINE_STYLE`, `PIGO_STATUSLINE_THEME`, `PIGO_STATUSLINE_BAR`, `PIGO_STATUSLINE_CONFIG`, `PIGO_STATUSLINE_COLOR` (`truecolor` | `256`).
 
 ## Development
 

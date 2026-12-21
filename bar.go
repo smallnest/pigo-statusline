@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"claude-powerline/theme"
+	"pigo-statusline/theme"
 )
 
 func barChars(style, charset string) (fillChar, halfChar, emptyChar string) {

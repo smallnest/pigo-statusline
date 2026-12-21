@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"claude-powerline/theme"
+	"pigo-statusline/theme"
 )
 
 type segment struct {

@@ -11,7 +11,7 @@ import (
 // right, rendered as a single powerline row. Claude Code has no quota/plan
 // fields, so those segments are intentionally absent.
 //
-// Usage: claude-powerline [--style=powerline] [--theme=dark] [--bar=blocks]
+// Usage: pigo-statusline [--style=powerline] [--theme=dark] [--bar=blocks]
 //
 //	[--charset=unicode] [--dir-style=short]
 func main() {
@@ -21,26 +21,26 @@ func main() {
 		return
 	}
 	if hasFlag(args, "-v", "--version") {
-		fmt.Println("claude-powerline (Go port of agybar layout) 1.0.0")
+		fmt.Println("pigo-statusline (Go port of agybar layout) 1.0.0")
 		return
 	}
 	cfg := defaultConfig()
 	loadEnv(&cfg)
 	loadConfigFile(&cfg)
 	if err := applyArgs(&cfg, args); err != nil {
-		fmt.Fprintln(os.Stderr, "claude-powerline:", err)
+		fmt.Fprintln(os.Stderr, "pigo-statusline:", err)
 		os.Exit(2)
 	}
 	data, _ := io.ReadAll(os.Stdin)
 	in, err := parseInput(data)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "claude-powerline:", err)
+		fmt.Fprintln(os.Stderr, "pigo-statusline:", err)
 		os.Exit(1)
 	}
 	fmt.Print(render(in, cfg))
 }
 
-const usage = `claude-powerline - single-line powerline statusline for Claude Code
+const usage = `pigo-statusline - single-line powerline statusline for Claude Code
 
 Flags:
   --style STYLE     powerline | minimal | starship | badge | capsule (default powerline)
