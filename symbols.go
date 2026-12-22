@@ -1,5 +1,16 @@
 package main
 
+type boxChars struct {
+	topLeft     string
+	topRight    string
+	bottomLeft  string
+	bottomRight string
+	horizontal  string
+	vertical    string
+	teeLeft     string
+	teeRight    string
+}
+
 type symbolSet struct {
 	powerlineRight string
 	capsuleLeft    string
@@ -15,6 +26,7 @@ type symbolSet struct {
 	barFull        string
 	barPartial     string
 	barEmpty       string
+	box            boxChars
 }
 
 var unicodeSymbols = symbolSet{
@@ -32,6 +44,16 @@ var unicodeSymbols = symbolSet{
 	barFull:        "▰",
 	barPartial:     "▱",
 	barEmpty:       "▱",
+	box: boxChars{
+		topLeft:     "╭",
+		topRight:    "╮",
+		bottomLeft:  "╰",
+		bottomRight: "╯",
+		horizontal:  "─",
+		vertical:    "│",
+		teeLeft:     "├",
+		teeRight:    "┤",
+	},
 }
 
 var textSymbols = symbolSet{
@@ -49,4 +71,14 @@ var textSymbols = symbolSet{
 	barFull:        "#",
 	barPartial:     "+",
 	barEmpty:       "-",
+	box: boxChars{
+		topLeft:     "+",
+		topRight:    "+",
+		bottomLeft:  "+",
+		bottomRight: "+",
+		horizontal:  "-",
+		vertical:    "|",
+		teeLeft:     "+",
+		teeRight:    "+",
+	},
 }

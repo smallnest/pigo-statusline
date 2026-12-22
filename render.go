@@ -38,6 +38,9 @@ func render(in *Input, cfg Config) string {
 	if in == nil {
 		in = &Input{}
 	}
+	if strings.EqualFold(strings.TrimSpace(cfg.Style), "tui") {
+		return renderTUI(in, cfg)
+	}
 	th := cfg.resolveTheme()
 	sym := symbolsFor(cfg.Charset)
 	compact := in.TerminalWidth > 0 && in.TerminalWidth < cfg.CompactAt
@@ -133,7 +136,7 @@ func renderSegments(segs []segment, style string, sym symbolSet) string {
 			writeBody(&b, s, formatter, " ")
 			b.WriteString(ansiReset)
 		}
-	case "capsule":
+	case "capsule", "pill":
 		for i, s := range segs {
 			if i > 0 {
 				b.WriteByte(' ')

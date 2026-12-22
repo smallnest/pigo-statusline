@@ -9,7 +9,7 @@ A fast, zero-dependency Go powerline statusline for Claude Code, following the l
 ## Features
 
 - Single static Go binary, no Node/npx startup cost.
-- agybar-compatible rendering: 19 themes + `custom` overrides, styles `powerline`, `starship`, `badge`, `capsule`, `minimal`; unicode/text charsets; progress bar styles `blocks`, `smooth`, `braille`, `slider`, `dots`, `micro`.
+- agybar-compatible rendering: 19 themes + `custom` overrides, styles `powerline`, `starship`, `badge`, `capsule`, `minimal`, `tui`; unicode/text charsets; progress bar styles `blocks`, `smooth`, `braille`, `slider`, `dots`, `micro`.
 - Segments: working directory (short/basename/fish/full), Git branch + dirty flag (local `git status` fallback), model name, context window usage with bar and token counts, optional session tokens/cost.
 - One-line output. Compact details collapse below `--compact-at` columns (default 88) or when `terminal_width` is missing.
 - Context usage ≥ 90% appends a `/compact` hint.
@@ -29,6 +29,21 @@ Then point Claude Code at it in `~/.claude/settings.json`:
     "command": "~/.local/bin/pigo-statusline"
   }
 }
+```
+
+## Commands
+
+```
+pigo-statusline [flags]                        render from stdin (existing behavior)
+pigo-statusline preview [flags]                preview all styles, themes, responsive layouts
+pigo-statusline setup [flags]                  configure ~/.claude/settings.json
+pigo-statusline theme <name>                   set persistent theme
+pigo-statusline style <style>                  set persistent style (minimal | powerline | starship | badge | capsule | tui)
+pigo-statusline charset <unicode|text>         set persistent charset
+pigo-statusline bar <blocks|smooth|braille|slider|dots|micro>  set persistent progress bar style
+pigo-statusline config                         show active configuration
+pigo-statusline version                        print version (also -v/--version)
+pigo-statusline help                           print help (also -h/--help)
 ```
 
 ## Configuration
@@ -51,9 +66,9 @@ Config file: `~/.config/pigo/pigo-statusline.json` (or `PIGO_STATUSLINE_CONFIG`)
 }
 ```
 
-Flags: `--style`, `--theme`, `--bar`, `--charset`, `--dir-style`, `--compact-at`, `--colors '<json>'`.
+Flags: `--style`, `--theme`, `--bar`, `--charset`, `--dir-style`, `--compact-at`, `--colors '<json>'`, `--config <path>`, `--settings <path>`, `--bin <path>`.
 
-Environment: `PIGO_STATUSLINE_STYLE`, `PIGO_STATUSLINE_THEME`, `PIGO_STATUSLINE_BAR`, `PIGO_STATUSLINE_CONFIG`, `PIGO_STATUSLINE_COLOR` (`truecolor` | `256`).
+Environment: `PIGO_STATUSLINE_STYLE`, `PIGO_STATUSLINE_THEME`, `PIGO_STATUSLINE_BAR`, `PIGO_STATUSLINE_CHARSET`, `PIGO_STATUSLINE_DIR_STYLE`, `PIGO_STATUSLINE_CONFIG`, `PIGO_STATUSLINE_COLOR` (`truecolor` | `256`).
 
 ## Development
 
