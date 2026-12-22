@@ -35,7 +35,7 @@ Then point Claude Code at it in `~/.claude/settings.json`:
 
 Priority: CLI flags > environment variables > config file > defaults.
 
-Config file: `~/.claude/pigo-statusline.json` (or `PIGO_STATUSLINE_CONFIG`):
+Config file: `~/.config/pigo/pigo-statusline.json` (or `PIGO_STATUSLINE_CONFIG`):
 
 ```json
 {

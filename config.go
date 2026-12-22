@@ -92,14 +92,21 @@ func splitFlag(a string) (name, val string, ok bool) {
 	return a, "", true
 }
 
-// loadConfigFile merges the user config (~/.claude/pigo-statusline.json or
-// --config path). CLI flags still win because applyArgs runs afterwards.
+// defaultConfigPath returns ~/.config/pigo/pigo-statusline.json.
+func defaultConfigPath() string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return ""
+	}
+	return home + "/.config/pigo/pigo-statusline.json"
+}
+
+// loadConfigFile merges the user config (~/.config/pigo/pigo-statusline.json or
+// PIGO_STATUSLINE_CONFIG). CLI flags still win because applyArgs runs afterwards.
 func loadConfigFile(cfg *Config) {
 	path := os.Getenv("PIGO_STATUSLINE_CONFIG")
 	if path == "" {
-		if home, err := os.UserHomeDir(); err == nil && home != "" {
-			path = home + "/.claude/pigo-statusline.json"
-		}
+		path = defaultConfigPath()
 	}
 	if path == "" {
 		return

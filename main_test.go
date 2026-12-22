@@ -69,4 +69,11 @@ func TestContextEscalatesAtNinetyPercent(t *testing.T) {
 	}
 }
 
+func TestDefaultConfigPath(t *testing.T) {
+	t.Setenv("HOME", "/tmp/pigo-home")
+	if got, want := defaultConfigPath(), "/tmp/pigo-home/.config/pigo/pigo-statusline.json"; got != want {
+		t.Errorf("defaultConfigPath() = %q, want %q", got, want)
+	}
+}
+
 func ptr(v float64) *float64 { return &v }
