@@ -45,30 +45,39 @@ func render(in *Input, cfg Config) string {
 	sym := symbolsFor(cfg.Charset)
 	compact := in.TerminalWidth > 0 && in.TerminalWidth < cfg.CompactAt
 
-	var segs []segment
+	var mainSegs, usageSegs []segment
 	if dir := in.dir(); dir != "" {
-		segs = append(segs, segment{text: formatDirPath(dir, cfg.DirStyle), color: th.Directory})
+		mainSegs = append(mainSegs, segment{text: formatDirPath(dir, cfg.DirStyle), color: th.Directory})
 	}
 	if gi, ok := gitStatus(in.dir()); ok {
-		segs = append(segs, segment{text: formatGit(gi, sym), color: th.Git})
+		mainSegs = append(mainSegs, segment{text: formatGit(gi, sym), color: th.Git})
 	}
 	if cfg.ShowModel {
 		if m := formatModel(in, sym); m != "" {
-			segs = append(segs, segment{text: m, color: th.Model})
+			mainSegs = append(mainSegs, segment{text: m, color: th.Model})
+		}
+	}
+	if cfg.ShowThinking {
+		if t := formatThinking(in, sym); t != "" {
+			mainSegs = append(mainSegs, segment{text: t, color: th.State})
 		}
 	}
 	if seg, ok := formatContext(in, cfg, th, sym, compact); ok {
-		segs = append(segs, seg)
+		mainSegs = append(mainSegs, seg)
 	}
 	if usageEnabled(cfg) {
 		stats := metricsForInput(in, cfg)
 		if seg, ok := formatUsage(in, cfg, th, sym, stats); ok {
-			segs = append(segs, seg)
+			usageSegs = append(usageSegs, seg)
 		}
 	}
-	if len(segs) == 0 {
+	if len(mainSegs) == 0 && len(usageSegs) == 0 {
 		return " "
 	}
+	if cfg.Multiline && len(mainSegs) > 0 && len(usageSegs) > 0 {
+		return renderSegments(mainSegs, cfg.Style, sym) + "\n" + renderSegments(usageSegs, cfg.Style, sym)
+	}
+	segs := append(append([]segment{}, mainSegs...), usageSegs...)
 	return renderSegments(segs, cfg.Style, sym)
 }
 
@@ -86,6 +95,29 @@ func formatModel(in *Input, sym symbolSet) string {
 		return ""
 	}
 	return sym.model + " " + name
+}
+
+func formatThinking(in *Input, sym symbolSet) string {
+	if in == nil {
+		return ""
+	}
+	var parts []string
+	if in.Thinking != nil && in.Thinking.Enabled != nil {
+		if *in.Thinking.Enabled {
+			parts = append(parts, "On")
+		} else {
+			parts = append(parts, "Off")
+		}
+	}
+	if in.Effort != nil {
+		if level := strings.TrimSpace(in.Effort.Level); level != "" {
+			parts = append(parts, level)
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return sym.thinking + " " + strings.Join(parts, " "+sym.dot+" ")
 }
 
 func formatContext(in *Input, cfg Config, th theme.Theme, sym symbolSet, compact bool) (segment, bool) {
@@ -141,20 +173,24 @@ func usageParts(in *Input, cfg Config, sym symbolSet, stats sessionMetrics) []st
 		}
 	}
 	if cfg.ShowLastResponse && stats.hasLastResponse {
-		parts = append(parts, sym.lastResponse+" "+formatResponseSeconds(stats.lastResponseSec))
+		parts = append(parts, fmt.Sprintf("%s resp %s", sym.lastResponse, formatResponseSeconds(stats.lastResponseSec)))
 	}
 	if cfg.ShowDuration && in.Cost != nil && in.Cost.TotalDurationMs != nil && *in.Cost.TotalDurationMs > 0 {
-		parts = append(parts, sym.duration+" "+formatDurationSeconds(float64(*in.Cost.TotalDurationMs)/1000))
+		parts = append(parts, fmt.Sprintf("%s dur %s", sym.duration, formatDurationSeconds(float64(*in.Cost.TotalDurationMs)/1000)))
 	}
 	if cfg.ShowMessages && stats.hasMessageCount {
-		parts = append(parts, fmt.Sprintf("%s %d", sym.messages, stats.messageCount))
+		parts = append(parts, fmt.Sprintf("%s msgs %d", sym.messages, stats.messageCount))
 	}
 	if cfg.ShowLines && in.Cost != nil {
+		var lines []string
 		if in.Cost.TotalLinesAdded > 0 {
-			parts = append(parts, fmt.Sprintf("%s%d", sym.linesAdded, in.Cost.TotalLinesAdded))
+			lines = append(lines, fmt.Sprintf("%s%d", sym.linesAdded, in.Cost.TotalLinesAdded))
 		}
 		if in.Cost.TotalLinesRemoved > 0 {
-			parts = append(parts, fmt.Sprintf("%s%d", sym.linesRemoved, in.Cost.TotalLinesRemoved))
+			lines = append(lines, fmt.Sprintf("%s%d", sym.linesRemoved, in.Cost.TotalLinesRemoved))
+		}
+		if len(lines) > 0 {
+			parts = append(parts, "lines "+strings.Join(lines, " "))
 		}
 	}
 	return parts

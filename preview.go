@@ -18,6 +18,8 @@ func demoPayloads() (normal, high *Input) {
 	normal = &Input{
 		Workspace: &WorkspaceInfo{CurrentDir: cwd},
 		Model:     &ModelInfo{DisplayName: "Claude Opus"},
+		Thinking:  &ThinkingInfo{Enabled: ptrBool(true)},
+		Effort:    &EffortInfo{Level: "medium"},
 		ContextWindow: &ContextWindow{
 			TotalInputTokens:  92400,
 			TotalOutputTokens: 11600,
@@ -34,6 +36,8 @@ func demoPayloads() (normal, high *Input) {
 	high = &Input{
 		Workspace: &WorkspaceInfo{CurrentDir: cwd},
 		Model:     &ModelInfo{DisplayName: "Claude Sonnet"},
+		Thinking:  &ThinkingInfo{Enabled: ptrBool(true)},
+		Effort:    &EffortInfo{Level: "high"},
 		ContextWindow: &ContextWindow{
 			TotalInputTokens:  168000,
 			TotalOutputTokens: 18500,
@@ -53,6 +57,8 @@ func demoPayloads() (normal, high *Input) {
 func ptrFloat(v float64) *float64 { return &v }
 
 func ptrInt64(v int64) *int64 { return &v }
+
+func ptrBool(v bool) *bool { return &v }
 
 // renderPreview builds the full preview output for the resolved config.
 func renderPreview(cfg Config, styleGiven bool) string {

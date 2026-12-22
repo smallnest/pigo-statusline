@@ -59,7 +59,7 @@ func TestRenderMetricsSegments(t *testing.T) {
 		TerminalWidth: 200,
 	}
 	plain := stripANSI(render(in, defaultConfig()))
-	for _, want := range []string{"Δ 1.2s", "⧗ 2m", "◆ 2", "+12", "-3"} {
+	for _, want := range []string{"Δ resp 1.2s", "⧗ dur 2m", "◆ msgs 2", "lines +12 -3"} {
 		if !strings.Contains(plain, want) {
 			t.Errorf("plain output %q missing %q", plain, want)
 		}
@@ -87,7 +87,7 @@ func TestRenderMetricsTogglesAndCostFallback(t *testing.T) {
 	cfg := defaultConfig()
 	cfg.ShowCost = true
 	plain := stripANSI(render(in, cfg))
-	for _, want := range []string{"$0.30", "Δ 2.0s", "⧗ 1m", "◆ 1", "+4", "-1"} {
+	for _, want := range []string{"$0.30", "Δ resp 2.0s", "⧗ dur 1m", "◆ msgs 1", "lines +4 -1"} {
 		if !strings.Contains(plain, want) {
 			t.Errorf("plain output %q missing %q", plain, want)
 		}
@@ -112,6 +112,61 @@ func TestRenderMetricsTogglesAndCostFallback(t *testing.T) {
 	}
 }
 
+func TestMultilineSplitsUsageOntoSecondLine(t *testing.T) {
+	path := writeTranscript(t, []string{
+		`{"type":"user","timestamp":"2026-12-22T10:00:00Z","message":{"role":"user","content":"hi"}}`,
+		`{"type":"assistant","timestamp":"2026-12-22T10:00:01.500Z","message":{"id":"m","role":"assistant"}}`,
+	})
+	in := &Input{
+		Workspace:     &WorkspaceInfo{CurrentDir: "/nonexistent/project"},
+		Model:         &ModelInfo{DisplayName: "Claude Opus"},
+		Thinking:      &ThinkingInfo{Enabled: ptrBool(true)},
+		Effort:        &EffortInfo{Level: "medium"},
+		ContextWindow: &ContextWindow{UsedPercentage: ptr(52), ContextWindowSize: 200000},
+		Cost: &CostInfo{
+			TotalCostUSD:      0.5,
+			TotalDurationMs:   ptrInt64(5000),
+			TotalLinesAdded:   2,
+			TotalLinesRemoved: 1,
+		},
+		Transcript:    path,
+		TerminalWidth: 200,
+	}
+	cfg := defaultConfig()
+	cfg.ShowTokens = true
+	cfg.ShowCost = true
+
+	lines := strings.Split(stripANSI(render(in, cfg)), "\n")
+	if len(lines) != 2 {
+		t.Fatalf("expected 2 lines, got %d:\n%s", len(lines), strings.Join(lines, "\n"))
+	}
+	line1, line2 := lines[0], lines[1]
+	for _, want := range []string{"Claude Opus", "✦ On · medium", "52%"} {
+		if !strings.Contains(line1, want) {
+			t.Errorf("line 1 %q missing %q", line1, want)
+		}
+	}
+	for _, unwanted := range []string{"$0.50", "Δ resp", "⧗ dur", "◆ msgs", "lines"} {
+		if strings.Contains(line1, unwanted) {
+			t.Errorf("line 1 %q should not contain usage %q", line1, unwanted)
+		}
+	}
+	for _, want := range []string{"$0.50", "Δ resp 1.5s", "⧗ dur 5s", "◆ msgs 1", "lines +2 -1"} {
+		if !strings.Contains(line2, want) {
+			t.Errorf("line 2 %q missing %q", line2, want)
+		}
+	}
+
+	cfg.Multiline = false
+	single := stripANSI(render(in, cfg))
+	if strings.Contains(single, "\n") {
+		t.Fatalf("multiline=false should keep one line: %q", single)
+	}
+	if !strings.Contains(single, "Claude Opus") || !strings.Contains(single, "Δ resp 1.5s") {
+		t.Errorf("single line missing segments: %q", single)
+	}
+}
+
 func TestTextCharsetMetricSymbols(t *testing.T) {
 	path := writeTranscript(t, []string{
 		`{"type":"user","timestamp":"2026-12-22T10:00:00Z","message":{"role":"user","content":"hi"}}`,
@@ -124,7 +179,7 @@ func TestTextCharsetMetricSymbols(t *testing.T) {
 		Transcript: path,
 	}
 	plain := stripANSI(render(in, cfg))
-	for _, want := range []string{"L 1.0s", "T 5s", "# 1", "+2", "-1"} {
+	for _, want := range []string{"L resp 1.0s", "T dur 5s", "# msgs 1", "lines +2 -1"} {
 		if !strings.Contains(plain, want) {
 			t.Errorf("text output %q missing %q", plain, want)
 		}

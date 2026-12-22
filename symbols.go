@@ -16,6 +16,7 @@ type symbolSet struct {
 	capsuleLeft    string
 	capsuleRight   string
 	model          string
+	thinking       string
 	branch         string
 	dirty          string
 	context        string
@@ -39,6 +40,7 @@ var unicodeSymbols = symbolSet{
 	capsuleLeft:    "\ue0b6",
 	capsuleRight:   "\ue0b4",
 	model:          "✦",
+	thinking:       "✦",
 	branch:         "⎇",
 	dirty:          "●",
 	context:        "◔",
@@ -71,6 +73,7 @@ var textSymbols = symbolSet{
 	capsuleLeft:    "[",
 	capsuleRight:   "]",
 	model:          "*",
+	thinking:       "T",
 	branch:         "git:",
 	dirty:          "+",
 	context:        "ctx",

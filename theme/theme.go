@@ -661,7 +661,7 @@ func ApplyOverrides(base Theme, overrides map[string]SegmentOverride) Theme {
 			apply(&base.Quota, ov)
 		case "plan", "plan_tier", "plantier":
 			apply(&base.Plan, ov)
-		case "state":
+		case "state", "thinking", "effort":
 			apply(&base.State, ov)
 		case "subagents":
 			apply(&base.Subagents, ov)

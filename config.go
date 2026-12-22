@@ -18,7 +18,9 @@ type Config struct {
 	Charset          string
 	DirStyle         string
 	CompactAt        int
+	Multiline        bool
 	ShowModel        bool
+	ShowThinking     bool
 	ShowCost         bool
 	ShowTokens       bool
 	ShowLastResponse bool
@@ -36,7 +38,9 @@ func defaultConfig() Config {
 		Charset:          "unicode",
 		DirStyle:         "short",
 		CompactAt:        88,
+		Multiline:        true,
 		ShowModel:        true,
+		ShowThinking:     true,
 		ShowCost:         false,
 		ShowTokens:       false,
 		ShowLastResponse: true,
@@ -259,6 +263,8 @@ func loadConfigFileFrom(path string, cfg *Config) {
 		Charset          string `json:"charset"`
 		DirStyle         string `json:"dir_style"`
 		CompactAt        int    `json:"compact_at"`
+		Multiline        *bool  `json:"multiline"`
+		ShowThinking     *bool  `json:"show_thinking"`
 		ShowTokens       *bool  `json:"show_tokens"`
 		ShowCost         *bool  `json:"show_cost"`
 		ShowLastResponse *bool  `json:"show_last_response"`
@@ -310,6 +316,12 @@ func loadConfigFileFrom(path string, cfg *Config) {
 	}
 	if fc.CompactAt > 0 {
 		cfg.CompactAt = fc.CompactAt
+	}
+	if fc.Multiline != nil {
+		cfg.Multiline = *fc.Multiline
+	}
+	if fc.ShowThinking != nil {
+		cfg.ShowThinking = *fc.ShowThinking
 	}
 	if fc.ShowTokens != nil {
 		cfg.ShowTokens = *fc.ShowTokens
@@ -406,6 +418,8 @@ func saveConfigFile(path string, cfg Config) error {
 	data["charset"] = cfg.Charset
 	data["dir_style"] = cfg.DirStyle
 	data["compact_at"] = cfg.CompactAt
+	data["multiline"] = cfg.Multiline
+	data["show_thinking"] = cfg.ShowThinking
 	data["show_tokens"] = cfg.ShowTokens
 	data["show_cost"] = cfg.ShowCost
 	data["show_last_response"] = cfg.ShowLastResponse

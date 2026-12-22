@@ -11,6 +11,8 @@ type Input struct {
 	Workspace     *WorkspaceInfo `json:"workspace"`
 	ContextWindow *ContextWindow `json:"context_window"`
 	Cost          *CostInfo      `json:"cost"`
+	Thinking      *ThinkingInfo  `json:"thinking"`
+	Effort        *EffortInfo    `json:"effort"`
 	Exceeds200k   *bool          `json:"exceeds_200k_tokens"`
 	TerminalWidth int            `json:"terminal_width"`
 	AgentName     string         `json:"agent_name"`
@@ -44,6 +46,14 @@ type CostInfo struct {
 	TotalAPIDurationMs *int64  `json:"total_api_duration_ms"`
 	TotalLinesAdded    int     `json:"total_lines_added"`
 	TotalLinesRemoved  int     `json:"total_lines_removed"`
+}
+
+type ThinkingInfo struct {
+	Enabled *bool `json:"enabled"`
+}
+
+type EffortInfo struct {
+	Level string `json:"level"`
 }
 
 // usedPct returns the context usage percentage in [0, 100].

@@ -48,7 +48,7 @@ func renderTUI(in *Input, cfg Config) string {
 	compact := in.TerminalWidth > 0 && in.TerminalWidth < cfg.CompactAt
 
 	var rows []string
-	rows = append(rows, tuiTitleRow(in, th, sym, b, innerWidth))
+	rows = append(rows, tuiTitleRow(in, cfg, th, sym, b, innerWidth))
 	if row := tuiContextRow(in, cfg, th, sym, contentWidth, compact); row != "" {
 		rows = append(rows, tuiContentRow(b, th.Border, row, innerWidth))
 	}
@@ -80,10 +80,19 @@ func renderTUI(in *Input, cfg Config) string {
 	return strings.Join(rows, "\n")
 }
 
-func tuiTitleRow(in *Input, th theme.Theme, sym symbolSet, b boxChars, innerWidth int) string {
-	leftPart := ""
+func tuiTitleRow(in *Input, cfg Config, th theme.Theme, sym symbolSet, b boxChars, innerWidth int) string {
+	var titleParts []string
 	if model := formatModel(in, sym); model != "" {
-		leftPart = " " + tuiFgBold(th.TuiFg(th.Model), model) + " "
+		titleParts = append(titleParts, tuiFgBold(th.TuiFg(th.Model), model))
+	}
+	if cfg.ShowThinking {
+		if thinking := formatThinking(in, sym); thinking != "" {
+			titleParts = append(titleParts, tuiFg(th.TuiFg(th.State), thinking))
+		}
+	}
+	leftPart := ""
+	if len(titleParts) > 0 {
+		leftPart = " " + strings.Join(titleParts, "  ") + " "
 	}
 	if leftPart == "" {
 		return tuiFg(th.Border, b.topLeft+strings.Repeat(b.horizontal, innerWidth)+b.topRight)
