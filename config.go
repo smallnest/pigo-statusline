@@ -209,16 +209,6 @@ func parseColorsJSON(val string) (map[string]theme.SegmentOverride, error) {
 	return out, nil
 }
 
-func splitFlag(a string) (name, val string, ok bool) {
-	if !strings.HasPrefix(a, "--") {
-		return "", "", false
-	}
-	if i := strings.IndexByte(a, '='); i >= 0 {
-		return a[:i], a[i+1:], true
-	}
-	return a, "", true
-}
-
 // defaultConfigPath returns ~/.config/pigo/pigo-statusline.json.
 func defaultConfigPath() string {
 	home, err := os.UserHomeDir()

@@ -257,17 +257,6 @@ Environment:
   PIGO_STATUSLINE_CONFIG     custom config file path
 `
 
-func hasFlag(args []string, names ...string) bool {
-	for _, a := range args {
-		for _, n := range names {
-			if a == n {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 func parseInput(data []byte) (*Input, error) {
 	trimmed := strings.TrimSpace(string(data))
 	if trimmed == "" {

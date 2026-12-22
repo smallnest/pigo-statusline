@@ -11,7 +11,7 @@ A fast, zero-dependency Go powerline statusline for Claude Code, following the l
 - Single static Go binary, no Node/npx startup cost.
 - agybar-compatible rendering: 19 themes + `custom` overrides, styles `powerline`, `starship`, `badge`, `capsule`, `minimal`, `tui`; unicode/text charsets; progress bar styles `blocks`, `smooth`, `braille`, `slider`, `dots`, `micro`.
 - Segments: working directory (short/basename/fish/full), Git branch + dirty flag (local `git status` fallback), model name, context window usage with bar and token counts, optional session tokens/cost.
-- One-line output. Compact details collapse below `--compact-at` columns (default 88) or when `terminal_width` is missing.
+- Single-line output for the ribbon styles; `tui` renders a multi-line boxed panel. Compact details collapse below `--compact-at` columns (default 88) or when `terminal_width` is missing.
 - Context usage ≥ 90% appends a `/compact` hint.
 
 ## Install
