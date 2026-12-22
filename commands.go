@@ -118,6 +118,10 @@ func runShowConfig(opts cliOptions, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "  show_model:  %v\n", cfg.ShowModel)
 	fmt.Fprintf(stdout, "  show_tokens: %v\n", cfg.ShowTokens)
 	fmt.Fprintf(stdout, "  show_cost:   %v\n", cfg.ShowCost)
+	fmt.Fprintf(stdout, "  show_last_response: %v\n", cfg.ShowLastResponse)
+	fmt.Fprintf(stdout, "  show_duration: %v\n", cfg.ShowDuration)
+	fmt.Fprintf(stdout, "  show_messages: %v\n", cfg.ShowMessages)
+	fmt.Fprintf(stdout, "  show_lines:  %v\n", cfg.ShowLines)
 	return 0
 }
 

@@ -24,6 +24,11 @@ func demoPayloads() (normal, high *Input) {
 			ContextWindowSize: 200000,
 			UsedPercentage:    ptrFloat(52),
 		},
+		Cost: &CostInfo{
+			TotalDurationMs:   ptrInt64(312000),
+			TotalLinesAdded:   124,
+			TotalLinesRemoved: 18,
+		},
 		TerminalWidth: 120,
 	}
 	high = &Input{
@@ -35,12 +40,19 @@ func demoPayloads() (normal, high *Input) {
 			ContextWindowSize: 200000,
 			UsedPercentage:    ptrFloat(93),
 		},
+		Cost: &CostInfo{
+			TotalDurationMs:   ptrInt64(3720000),
+			TotalLinesAdded:   860,
+			TotalLinesRemoved: 135,
+		},
 		TerminalWidth: 120,
 	}
 	return normal, high
 }
 
 func ptrFloat(v float64) *float64 { return &v }
+
+func ptrInt64(v int64) *int64 { return &v }
 
 // renderPreview builds the full preview output for the resolved config.
 func renderPreview(cfg Config, styleGiven bool) string {

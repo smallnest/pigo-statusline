@@ -52,7 +52,11 @@ func renderTUI(in *Input, cfg Config) string {
 	if row := tuiContextRow(in, cfg, th, sym, contentWidth, compact); row != "" {
 		rows = append(rows, tuiContentRow(b, th.Border, row, innerWidth))
 	}
-	if row := tuiMetricsRow(in, cfg, th, sym); row != "" {
+	var stats sessionMetrics
+	if usageEnabled(cfg) {
+		stats = metricsForInput(in, cfg)
+	}
+	if row := tuiMetricsRow(in, cfg, th, sym, stats); row != "" {
 		rows = append(rows, tuiContentRow(b, th.Border, row, innerWidth))
 	}
 	if !compact {
@@ -148,22 +152,16 @@ func tuiContextRow(in *Input, cfg Config, th theme.Theme, sym symbolSet, content
 	return label + " " + bar + " " + suffix
 }
 
-func tuiMetricsRow(in *Input, cfg Config, th theme.Theme, sym symbolSet) string {
-	var parts []string
-	if cfg.ShowTokens && in.ContextWindow != nil {
-		inTok, outTok := in.ContextWindow.TotalInputTokens, in.ContextWindow.TotalOutputTokens
-		if inTok > 0 || outTok > 0 {
-			plain := fmt.Sprintf("%s%s %s%s", sym.tokIn, formatCount(inTok), sym.tokOut, formatCount(outTok))
-			parts = append(parts, tuiFg(th.TuiFg(th.Tokens), plain))
-		}
-	}
-	if cfg.ShowCost && in.Cost != nil && in.Cost.TotalCostUSD > 0 {
-		parts = append(parts, tuiFg(th.TuiFg(th.Tokens), fmt.Sprintf("$%.2f", in.Cost.TotalCostUSD)))
-	}
+func tuiMetricsRow(in *Input, cfg Config, th theme.Theme, sym symbolSet, stats sessionMetrics) string {
+	parts := usageParts(in, cfg, sym, stats)
 	if len(parts) == 0 {
 		return ""
 	}
-	return strings.Join(parts, " "+tuiFg(th.Muted, sym.dot)+" ")
+	colored := make([]string, len(parts))
+	for i, p := range parts {
+		colored[i] = tuiFg(th.TuiFg(th.Tokens), p)
+	}
+	return strings.Join(colored, " "+tuiFg(th.Muted, sym.dot)+" ")
 }
 
 func tuiBottomLeft(in *Input, cfg Config, th theme.Theme, sym symbolSet) string {

@@ -60,8 +60,9 @@ func render(in *Input, cfg Config) string {
 	if seg, ok := formatContext(in, cfg, th, sym, compact); ok {
 		segs = append(segs, seg)
 	}
-	if cfg.ShowTokens || cfg.ShowCost {
-		if seg, ok := formatUsage(in, cfg, th, sym); ok {
+	if usageEnabled(cfg) {
+		stats := metricsForInput(in, cfg)
+		if seg, ok := formatUsage(in, cfg, th, sym, stats); ok {
 			segs = append(segs, seg)
 		}
 	}
@@ -106,16 +107,68 @@ func formatContext(in *Input, cfg Config, th theme.Theme, sym symbolSet, compact
 	return segment{text: txt, color: col}, true
 }
 
-func formatUsage(in *Input, cfg Config, th theme.Theme, sym symbolSet) (segment, bool) {
+func usageEnabled(cfg Config) bool {
+	return cfg.ShowTokens || cfg.ShowCost || cfg.ShowLastResponse ||
+		cfg.ShowDuration || cfg.ShowMessages || cfg.ShowLines
+}
+
+func metricsForInput(in *Input, cfg Config) sessionMetrics {
+	if in == nil {
+		return sessionMetrics{}
+	}
+	if !cfg.ShowMessages && !cfg.ShowLastResponse && !cfg.ShowCost {
+		return sessionMetrics{}
+	}
+	return readSessionMetrics(in.Transcript)
+}
+
+func usageParts(in *Input, cfg Config, sym symbolSet, stats sessionMetrics) []string {
 	var parts []string
 	if cfg.ShowTokens && in.ContextWindow != nil {
 		if inTok, outTok := in.ContextWindow.TotalInputTokens, in.ContextWindow.TotalOutputTokens; inTok > 0 || outTok > 0 {
 			parts = append(parts, fmt.Sprintf("%s%s %s%s", sym.tokIn, formatCount(inTok), sym.tokOut, formatCount(outTok)))
 		}
 	}
-	if cfg.ShowCost && in.Cost != nil && in.Cost.TotalCostUSD > 0 {
-		parts = append(parts, fmt.Sprintf("$%.2f", in.Cost.TotalCostUSD))
+	if cfg.ShowCost {
+		cost := 0.0
+		if in.Cost != nil && in.Cost.TotalCostUSD > 0 {
+			cost = in.Cost.TotalCostUSD
+		} else if stats.hasCost {
+			cost = stats.costUSD
+		}
+		if cost > 0 {
+			parts = append(parts, formatCostUSD(cost))
+		}
 	}
+	if cfg.ShowLastResponse && stats.hasLastResponse {
+		parts = append(parts, sym.lastResponse+" "+formatResponseSeconds(stats.lastResponseSec))
+	}
+	if cfg.ShowDuration && in.Cost != nil && in.Cost.TotalDurationMs != nil && *in.Cost.TotalDurationMs > 0 {
+		parts = append(parts, sym.duration+" "+formatDurationSeconds(float64(*in.Cost.TotalDurationMs)/1000))
+	}
+	if cfg.ShowMessages && stats.hasMessageCount {
+		parts = append(parts, fmt.Sprintf("%s %d", sym.messages, stats.messageCount))
+	}
+	if cfg.ShowLines && in.Cost != nil {
+		if in.Cost.TotalLinesAdded > 0 {
+			parts = append(parts, fmt.Sprintf("%s%d", sym.linesAdded, in.Cost.TotalLinesAdded))
+		}
+		if in.Cost.TotalLinesRemoved > 0 {
+			parts = append(parts, fmt.Sprintf("%s%d", sym.linesRemoved, in.Cost.TotalLinesRemoved))
+		}
+	}
+	return parts
+}
+
+func formatCostUSD(cost float64) string {
+	if cost < 0.01 {
+		return "<$0.01"
+	}
+	return fmt.Sprintf("$%.2f", cost)
+}
+
+func formatUsage(in *Input, cfg Config, th theme.Theme, sym symbolSet, stats sessionMetrics) (segment, bool) {
+	parts := usageParts(in, cfg, sym, stats)
 	if len(parts) == 0 {
 		return segment{}, false
 	}

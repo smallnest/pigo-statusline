@@ -12,29 +12,37 @@ import (
 )
 
 type Config struct {
-	Style      string
-	Theme      string
-	BarStyle   string
-	Charset    string
-	DirStyle   string
-	CompactAt  int
-	ShowModel  bool
-	ShowCost   bool
-	ShowTokens bool
-	Colors     map[string]theme.SegmentOverride
+	Style            string
+	Theme            string
+	BarStyle         string
+	Charset          string
+	DirStyle         string
+	CompactAt        int
+	ShowModel        bool
+	ShowCost         bool
+	ShowTokens       bool
+	ShowLastResponse bool
+	ShowDuration     bool
+	ShowMessages     bool
+	ShowLines        bool
+	Colors           map[string]theme.SegmentOverride
 }
 
 func defaultConfig() Config {
 	return Config{
-		Style:      "powerline",
-		Theme:      "dark",
-		BarStyle:   "blocks",
-		Charset:    "unicode",
-		DirStyle:   "short",
-		CompactAt:  88,
-		ShowModel:  true,
-		ShowCost:   false,
-		ShowTokens: false,
+		Style:            "powerline",
+		Theme:            "dark",
+		BarStyle:         "blocks",
+		Charset:          "unicode",
+		DirStyle:         "short",
+		CompactAt:        88,
+		ShowModel:        true,
+		ShowCost:         false,
+		ShowTokens:       false,
+		ShowLastResponse: true,
+		ShowDuration:     true,
+		ShowMessages:     true,
+		ShowLines:        true,
 	}
 }
 
@@ -245,15 +253,19 @@ func loadConfigFileFrom(path string, cfg *Config) {
 		return
 	}
 	var fc struct {
-		Style      string `json:"style"`
-		Theme      string `json:"theme"`
-		BarStyle   string `json:"bar_style"`
-		Charset    string `json:"charset"`
-		DirStyle   string `json:"dir_style"`
-		CompactAt  int    `json:"compact_at"`
-		ShowTokens *bool  `json:"show_tokens"`
-		ShowCost   *bool  `json:"show_cost"`
-		Colors     map[string]struct {
+		Style            string `json:"style"`
+		Theme            string `json:"theme"`
+		BarStyle         string `json:"bar_style"`
+		Charset          string `json:"charset"`
+		DirStyle         string `json:"dir_style"`
+		CompactAt        int    `json:"compact_at"`
+		ShowTokens       *bool  `json:"show_tokens"`
+		ShowCost         *bool  `json:"show_cost"`
+		ShowLastResponse *bool  `json:"show_last_response"`
+		ShowDuration     *bool  `json:"show_duration"`
+		ShowMessages     *bool  `json:"show_messages"`
+		ShowLines        *bool  `json:"show_lines"`
+		Colors           map[string]struct {
 			Bg   string `json:"bg"`
 			Fg   string `json:"fg"`
 			Bold *bool  `json:"bold"`
@@ -304,6 +316,18 @@ func loadConfigFileFrom(path string, cfg *Config) {
 	}
 	if fc.ShowCost != nil {
 		cfg.ShowCost = *fc.ShowCost
+	}
+	if fc.ShowLastResponse != nil {
+		cfg.ShowLastResponse = *fc.ShowLastResponse
+	}
+	if fc.ShowDuration != nil {
+		cfg.ShowDuration = *fc.ShowDuration
+	}
+	if fc.ShowMessages != nil {
+		cfg.ShowMessages = *fc.ShowMessages
+	}
+	if fc.ShowLines != nil {
+		cfg.ShowLines = *fc.ShowLines
 	}
 	if len(fc.Colors) > 0 {
 		cfg.Colors = make(map[string]theme.SegmentOverride, len(fc.Colors))
@@ -384,6 +408,10 @@ func saveConfigFile(path string, cfg Config) error {
 	data["compact_at"] = cfg.CompactAt
 	data["show_tokens"] = cfg.ShowTokens
 	data["show_cost"] = cfg.ShowCost
+	data["show_last_response"] = cfg.ShowLastResponse
+	data["show_duration"] = cfg.ShowDuration
+	data["show_messages"] = cfg.ShowMessages
+	data["show_lines"] = cfg.ShowLines
 	if len(cfg.Colors) > 0 {
 		colors := make(map[string]map[string]any, len(cfg.Colors))
 		for k, ov := range cfg.Colors {

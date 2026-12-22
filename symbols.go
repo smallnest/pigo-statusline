@@ -21,6 +21,11 @@ type symbolSet struct {
 	context        string
 	tokIn          string
 	tokOut         string
+	lastResponse   string
+	duration       string
+	messages       string
+	linesAdded     string
+	linesRemoved   string
 	arrow          string
 	dot            string
 	barFull        string
@@ -39,6 +44,11 @@ var unicodeSymbols = symbolSet{
 	context:        "◔",
 	tokIn:          "↑",
 	tokOut:         "↓",
+	lastResponse:   "Δ",
+	duration:       "⧗",
+	messages:       "◆",
+	linesAdded:     "+",
+	linesRemoved:   "-",
 	arrow:          "→",
 	dot:            "·",
 	barFull:        "▰",
@@ -66,6 +76,11 @@ var textSymbols = symbolSet{
 	context:        "ctx",
 	tokIn:          "in ",
 	tokOut:         "out ",
+	lastResponse:   "L",
+	duration:       "T",
+	messages:       "#",
+	linesAdded:     "+",
+	linesRemoved:   "-",
 	arrow:          "->",
 	dot:            "|",
 	barFull:        "#",

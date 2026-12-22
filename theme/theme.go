@@ -655,7 +655,7 @@ func ApplyOverrides(base Theme, overrides map[string]SegmentOverride) Theme {
 			apply(&base.ContextWarning, ov)
 		case "context_critical", "contextcritical":
 			apply(&base.ContextCritical, ov)
-		case "tokens":
+		case "tokens", "metrics":
 			apply(&base.Tokens, ov)
 		case "quota":
 			apply(&base.Quota, ov)
