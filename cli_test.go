@@ -20,6 +20,7 @@ func isolateEnv(t *testing.T) string {
 		"PIGO_STATUSLINE_BAR",
 		"PIGO_STATUSLINE_CHARSET",
 		"PIGO_STATUSLINE_DIR_STYLE",
+		"XDG_CONFIG_HOME",
 	} {
 		t.Setenv(key, "")
 	}
@@ -249,18 +250,22 @@ func TestUnknownFlagAndInvalidValueExitOne(t *testing.T) {
 
 func TestSetupMergesSettingsAndConfig(t *testing.T) {
 	home := isolateEnv(t)
-	settingsPath := filepath.Join(home, "claude-settings.json")
+	settingsPath := filepath.Join(home, "pigo-config.toml")
 	configPath := filepath.Join(home, "pigo.json")
-	writeTestFile(t, settingsPath, `{
-  "theme": "dark",
-  "permissions": { "allow": ["Bash(ls)"] },
-  "statusLine": {
-    "type": "command",
-    "command": "/old/bin",
-    "enabled": false,
-    "padding": 2
-  }
-}`, 0o640)
+	writeTestFile(t, settingsPath, `# Pigo configuration
+connection = "custom"
+theme = "dark"
+
+[connections.custom]
+provider = "openai-chat"
+
+[status_line]
+# keep the comment
+type = "command"
+command = "/old/bin"
+enabled = false
+padding = 2
+`, 0o640)
 	writeTestFile(t, configPath, `{
   "display": { "widthReserve": 8 },
   "colors": { "model": { "bg": "#111111", "fg": "#eeeeee" } }
@@ -278,25 +283,30 @@ func TestSetupMergesSettingsAndConfig(t *testing.T) {
 		t.Errorf("stdout missing config update: %q", out)
 	}
 
-	settings := readJSONFile(t, settingsPath)
-	if settings["theme"] != "dark" {
-		t.Errorf("top-level theme changed: %#v", settings["theme"])
+	rawSettings, err := os.ReadFile(settingsPath)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, ok := settings["permissions"]; !ok {
-		t.Errorf("permissions key lost: %#v", settings)
+	settings := string(rawSettings)
+	for _, want := range []string{
+		"# Pigo configuration",
+		"connection = \"custom\"",
+		"theme = \"dark\"",
+		"[connections.custom]",
+		"provider = \"openai-chat\"",
+		"[status_line]",
+		"# keep the comment",
+		"type = \"command\"",
+		"command = \"/opt/pigo-statusline\"",
+		"enabled = false",
+		"padding = 2",
+	} {
+		if !strings.Contains(settings, want) {
+			t.Errorf("settings missing %q:\n%s", want, settings)
+		}
 	}
-	sl, ok := settings["statusLine"].(map[string]any)
-	if !ok {
-		t.Fatalf("statusLine missing: %#v", settings["statusLine"])
-	}
-	if sl["type"] != "command" || sl["command"] != "/opt/pigo-statusline" {
-		t.Errorf("statusLine command = %#v, want type=command command=/opt/pigo-statusline", sl)
-	}
-	if sl["enabled"] != false || sl["padding"] != float64(2) {
-		t.Errorf("existing statusLine keys not preserved: %#v", sl)
-	}
-	if _, exists := sl["stack_with_default"]; exists {
-		t.Errorf("agy-specific key added: %#v", sl)
+	if strings.Contains(settings, "/old/bin") {
+		t.Errorf("old command not replaced:\n%s", settings)
 	}
 	info, err := os.Stat(settingsPath)
 	if err != nil {
@@ -318,7 +328,6 @@ func TestSetupMergesSettingsAndConfig(t *testing.T) {
 	}
 
 	// Idempotent second run produces identical files.
-	firstSettings, _ := os.ReadFile(settingsPath)
 	firstConfig, _ := os.ReadFile(configPath)
 	code, _, errOut = runCLI(t, args...)
 	if code != 0 {
@@ -326,8 +335,8 @@ func TestSetupMergesSettingsAndConfig(t *testing.T) {
 	}
 	secondSettings, _ := os.ReadFile(settingsPath)
 	secondConfig, _ := os.ReadFile(configPath)
-	if string(firstSettings) != string(secondSettings) {
-		t.Errorf("settings not idempotent:\nfirst=%s\nsecond=%s", firstSettings, secondSettings)
+	if settings != string(secondSettings) {
+		t.Errorf("settings not idempotent:\nfirst=%s\nsecond=%s", settings, secondSettings)
 	}
 	if string(firstConfig) != string(secondConfig) {
 		t.Errorf("config not idempotent:\nfirst=%s\nsecond=%s", firstConfig, secondConfig)
@@ -340,13 +349,24 @@ func TestSetupDefaultSettingsPathAndMode(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("setup exit=%d stderr=%q", code, errOut)
 	}
-	settingsPath := filepath.Join(home, ".claude", "settings.json")
+	settingsPath := filepath.Join(home, ".config", "pigo", "config.toml")
 	if !strings.Contains(out, "Updated "+settingsPath) {
 		t.Errorf("stdout %q missing default settings path %q", out, settingsPath)
 	}
-	m := readJSONFile(t, settingsPath)
-	sl, _ := m["statusLine"].(map[string]any)
-	cmd, _ := sl["command"].(string)
+	raw, err := os.ReadFile(settingsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := string(raw)
+	if !strings.Contains(settings, "[status_line]\ntype = \"command\"\ncommand = \"") {
+		t.Errorf("default config missing status_line table:\n%s", settings)
+	}
+	var cmd string
+	for _, line := range strings.Split(settings, "\n") {
+		if strings.HasPrefix(line, "command = \"") {
+			cmd = strings.TrimSuffix(strings.TrimPrefix(line, "command = \""), "\"")
+		}
+	}
 	if !filepath.IsAbs(cmd) {
 		t.Errorf("relative --bin not made absolute: %q", cmd)
 	}
@@ -356,6 +376,25 @@ func TestSetupDefaultSettingsPathAndMode(t *testing.T) {
 	}
 	if info.Mode().Perm() != 0o600 {
 		t.Errorf("default settings mode = %o, want 600", info.Mode().Perm())
+	}
+}
+
+func TestSetupAppendsStatusLineSection(t *testing.T) {
+	home := isolateEnv(t)
+	settingsPath := filepath.Join(home, "config.toml")
+	writeTestFile(t, settingsPath, "theme = \"light-colorblind\"\n\n[connections.custom]\nprovider = \"openai-chat\"\n", 0o600)
+	code, _, errOut := runCLI(t, "setup", "--settings", settingsPath, "--bin", "/opt/pigo-statusline")
+	if code != 0 {
+		t.Fatalf("setup exit=%d stderr=%q", code, errOut)
+	}
+	raw, err := os.ReadFile(settingsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(raw)
+	want := "theme = \"light-colorblind\"\n\n[connections.custom]\nprovider = \"openai-chat\"\n\n[status_line]\ntype = \"command\"\ncommand = \"/opt/pigo-statusline\"\n"
+	if got != want {
+		t.Errorf("config =\n%q\nwant\n%q", got, want)
 	}
 }
 

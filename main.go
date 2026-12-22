@@ -224,7 +224,7 @@ const usage = `pigo-statusline - single-line powerline statusline for Claude Cod
 Usage:
   pigo-statusline [flags]                        Read statusline JSON from stdin and render
   pigo-statusline preview [flags]                Preview all styles, themes, and responsive layouts
-  pigo-statusline setup [flags]                  Configure ~/.claude/settings.json
+  pigo-statusline setup [flags]                  Configure [status_line] in ~/.config/pigo/config.toml
   pigo-statusline theme <name>                   Set persistent theme
   pigo-statusline style <style>                  Set persistent style (minimal | powerline | starship | badge | capsule | tui)
   pigo-statusline charset <unicode|text>         Set persistent charset
@@ -242,7 +242,7 @@ Flags:
   --compact-at N    terminal width below which git/context details collapse (default 88)
   --colors JSON     per-segment overrides, e.g. '{"model":{"bg":"#191b29","fg":"#fca7ea"}}'
   --config PATH     custom config file path (default ~/.config/pigo/pigo-statusline.json)
-  --settings PATH   custom Claude Code settings.json path (for setup)
+  --settings PATH   custom pigo config.toml path (for setup)
   --bin PATH        custom binary path (for setup)
   -h, --help        show help
   -v, --version     show version

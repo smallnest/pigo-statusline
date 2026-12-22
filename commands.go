@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -124,11 +122,14 @@ func runShowConfig(opts cliOptions, stdout, stderr io.Writer) int {
 }
 
 func defaultSettingsPath() string {
+	if dir := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); dir != "" {
+		return filepath.Join(dir, "pigo", "config.toml")
+	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
-		return filepath.Join(".claude", "settings.json")
+		return filepath.Join(".config", "pigo", "config.toml")
 	}
-	return filepath.Join(home, ".claude", "settings.json")
+	return filepath.Join(home, ".config", "pigo", "config.toml")
 }
 
 // resolveBinPath returns the explicit --bin path (made absolute when relative),
@@ -155,9 +156,9 @@ func resolveBinPath(flagPath string) (string, error) {
 	return binPath, nil
 }
 
-// configureStatusLine merges statusLine.type and statusLine.command into the
-// Claude Code settings JSON at settingsPath, preserving all other keys and the
-// existing file mode (0600 for new files).
+// configureStatusLine upserts the [status_line] table (type = "command",
+// command = binPath) in the TOML config at settingsPath, preserving all other
+// content and the existing file mode (0600 for new files).
 func configureStatusLine(settingsPath, binPath string) (string, error) {
 	p := strings.TrimSpace(settingsPath)
 	if p == "" {
@@ -168,49 +169,141 @@ func configureStatusLine(settingsPath, binPath string) (string, error) {
 	}
 
 	perm := os.FileMode(0o600)
-	data := map[string]any{}
+	content := ""
 	if info, err := os.Stat(p); err == nil {
 		if m := info.Mode().Perm(); m != 0 {
 			perm = m
 		}
 		raw, err := os.ReadFile(p)
 		if err != nil {
-			return "", fmt.Errorf("read settings file: %w", err)
+			return "", fmt.Errorf("read config file: %w", err)
 		}
-		trimmed := strings.TrimSpace(string(raw))
-		if trimmed != "" {
-			dec := json.NewDecoder(bytes.NewReader([]byte(trimmed)))
-			dec.UseNumber()
-			if err := dec.Decode(&data); err != nil {
-				return "", fmt.Errorf("parse existing settings JSON: %w", err)
-			}
-			if data == nil {
-				data = map[string]any{}
-			}
-		}
+		content = string(raw)
 	} else if !os.IsNotExist(err) {
-		return "", fmt.Errorf("stat settings file: %w", err)
+		return "", fmt.Errorf("stat config file: %w", err)
 	}
 
-	statusLine := map[string]any{}
-	if existing, ok := data["statusLine"].(map[string]any); ok && existing != nil {
-		for k, v := range existing {
-			statusLine[k] = v
-		}
-	}
-	statusLine["type"] = "command"
-	statusLine["command"] = binPath
-	data["statusLine"] = statusLine
-
-	encoded, err := json.MarshalIndent(data, "", "  ")
-	if err != nil {
-		return "", fmt.Errorf("marshal settings JSON: %w", err)
-	}
-	encoded = append(encoded, '\n')
+	encoded := upsertStatusLineTOML(content, binPath)
 	if err := writeFileAtomic(p, encoded, perm); err != nil {
-		return "", fmt.Errorf("write settings file: %w", err)
+		return "", fmt.Errorf("write config file: %w", err)
 	}
 	return p, nil
+}
+
+// upsertStatusLineTOML rewrites type and command inside the [status_line]
+// table, preserving the rest of the TOML document and any extra keys in that
+// table. It appends the table when it does not exist.
+func upsertStatusLineTOML(content, binPath string) []byte {
+	typeLine := `type = "command"`
+	commandLine := "command = " + quoteTOMLString(binPath)
+
+	start := -1
+	lines := strings.Split(content, "\n")
+	for i, line := range lines {
+		if isStatusLineHeader(line) {
+			start = i
+			break
+		}
+	}
+	if start == -1 {
+		existing := strings.TrimRight(content, "\n")
+		var b strings.Builder
+		if strings.TrimSpace(existing) != "" {
+			b.WriteString(existing)
+			b.WriteString("\n\n")
+		}
+		b.WriteString("[status_line]\n")
+		b.WriteString(typeLine)
+		b.WriteByte('\n')
+		b.WriteString(commandLine)
+		b.WriteByte('\n')
+		return []byte(b.String())
+	}
+
+	end := len(lines)
+	for i := start + 1; i < len(lines); i++ {
+		if isTOMLTableHeader(lines[i]) {
+			end = i
+			break
+		}
+	}
+
+	body := lines[start+1 : end]
+	rewritten := make([]string, 0, len(body)+2)
+	seenType, seenCommand := false, false
+	for _, line := range body {
+		trimmed := strings.TrimSpace(line)
+		if trimmed != "" && !strings.HasPrefix(trimmed, "#") {
+			if eq := strings.IndexByte(trimmed, '='); eq >= 0 {
+				switch strings.TrimSpace(trimmed[:eq]) {
+				case "type":
+					rewritten = append(rewritten, typeLine)
+					seenType = true
+					continue
+				case "command":
+					rewritten = append(rewritten, commandLine)
+					seenCommand = true
+					continue
+				}
+			}
+		}
+		rewritten = append(rewritten, line)
+	}
+	prefix := make([]string, 0, 2)
+	if !seenType {
+		prefix = append(prefix, typeLine)
+	}
+	if !seenCommand {
+		prefix = append(prefix, commandLine)
+	}
+
+	newLines := make([]string, 0, len(lines)+len(prefix))
+	newLines = append(newLines, lines[:start+1]...)
+	newLines = append(newLines, prefix...)
+	newLines = append(newLines, rewritten...)
+	newLines = append(newLines, lines[end:]...)
+	return []byte(strings.Join(newLines, "\n"))
+}
+
+func isTOMLTableHeader(line string) bool {
+	t := strings.TrimSpace(line)
+	return strings.HasPrefix(t, "[") && strings.Contains(t, "]")
+}
+
+func isStatusLineHeader(line string) bool {
+	t := strings.TrimSpace(line)
+	if !strings.HasPrefix(t, "[status_line]") {
+		return false
+	}
+	rest := strings.TrimSpace(t[len("[status_line]"):])
+	return rest == "" || strings.HasPrefix(rest, "#")
+}
+
+func quoteTOMLString(s string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for _, r := range s {
+		switch r {
+		case '\\':
+			b.WriteString(`\\`)
+		case '"':
+			b.WriteString(`\"`)
+		case '\n':
+			b.WriteString(`\n`)
+		case '\r':
+			b.WriteString(`\r`)
+		case '\t':
+			b.WriteString(`\t`)
+		default:
+			if r < 0x20 || r == 0x7f {
+				fmt.Fprintf(&b, `\u%04X`, r)
+			} else {
+				b.WriteRune(r)
+			}
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
 }
 
 func runSetup(opts cliOptions, stdout, stderr io.Writer) int {
