@@ -1,6 +1,6 @@
 # pigo-statusline
 
-A fast, zero-dependency Go powerline statusline for Claude Code, following the layout and visual style of [agybar](https://github.com/smallnest/agybar).
+A fast, zero-dependency Go statusline for Claude Code, following the layout and visual style of [agybar](https://github.com/smallnest/agybar).
 
 ```
  ~/games/treeline-downhill  ⎇ main ●  ✦ medium  ◔ ▰▰▰▰▰▰▰▰ 23% (45.1k/200.0k)
@@ -11,40 +11,41 @@ A fast, zero-dependency Go powerline statusline for Claude Code, following the l
 - Single static Go binary, no Node/npx startup cost.
 - agybar-compatible rendering: 19 themes + `custom` overrides, styles `powerline`, `starship`, `badge`, `capsule`, `minimal`, `tui`; unicode/text charsets; progress bar styles `blocks`, `smooth`, `braille`, `slider`, `dots`, `micro`.
 - Segments: working directory (short/basename/fish/full), Git branch + dirty flag (local `git status` fallback), model name, context window usage with bar and token counts, optional session tokens/cost.
-- Single-line output for the ribbon styles; `tui` renders a multi-line boxed panel. Compact details collapse below `--compact-at` columns (default 88) or when `terminal_width` is missing.
-- Context usage ≥ 90% appends a `/compact` hint.
+- Single-line output for the ribbon styles; `tui` renders a multi-line boxed panel.
+- Compact details (token counts; in `tui`, the label and bottom directory/Git rows) collapse when `terminal_width > 0` and below `--compact-at` columns (default 88). A missing `terminal_width` keeps the full layout.
+- Context segment colors shift at 75% (warning) and 90% (critical); usage ≥ 90% also appends a `/compact` hint.
 
 ## Install
 
 ```bash
 go build -o ~/.local/bin/pigo-statusline .
+pigo-statusline setup
 ```
 
-Then point Claude Code at it in `~/.claude/settings.json`:
+Then point at it in `~/.config/pigo/config.toml`:
 
-```json
-{
-  "statusLine": {
-    "type": "command",
-    "command": "~/.local/bin/pigo-statusline"
-  }
-}
+```toml
+[status_line]
+type = "command"
+command = "~/.local/bin/pigo-statusline"
 ```
 
 ## Commands
 
 ```
-pigo-statusline [flags]                        render from stdin (existing behavior)
-pigo-statusline preview [flags]                preview all styles, themes, responsive layouts
-pigo-statusline setup [flags]                  configure ~/.claude/settings.json
-pigo-statusline theme <name>                   set persistent theme
-pigo-statusline style <style>                  set persistent style (minimal | powerline | starship | badge | capsule | tui)
-pigo-statusline charset <unicode|text>         set persistent charset
-pigo-statusline bar <blocks|smooth|braille|slider|dots|micro>  set persistent progress bar style
+pigo-statusline [flags]                        render from stdin
+pigo-statusline preview [flags]                preview styles, all themes, high-usage and compact layouts, and bar styles
+pigo-statusline setup [flags]                  configure [status_line] in ~/.config/pigo/config.toml; visual flags are also saved to the config file
+pigo-statusline theme [name]                   set persistent theme (no name: list available)
+pigo-statusline style [name]                   set persistent style (minimal | powerline | starship | badge | capsule | tui)
+pigo-statusline charset [unicode|text]         set persistent charset
+pigo-statusline bar [style]                    set persistent bar style (blocks | smooth | braille | slider | dots | micro)
 pigo-statusline config                         show active configuration
 pigo-statusline version                        print version (also -v/--version)
 pigo-statusline help                           print help (also -h/--help)
 ```
+
+Flags may appear before or after the subcommand. Setter subcommands update only their own key in the config file, preserving unknown keys. Style `pill` is accepted as an alias for `capsule`.
 
 ## Configuration
 
@@ -66,9 +67,11 @@ Config file: `~/.config/pigo/pigo-statusline.json` (or `PIGO_STATUSLINE_CONFIG`)
 }
 ```
 
-Flags: `--style`, `--theme`, `--bar`, `--charset`, `--dir-style`, `--compact-at`, `--colors '<json>'`, `--config <path>`, `--settings <path>`, `--bin <path>`.
+`show_tokens` and `show_cost` are config-file only (no flag or env var). `colors` accepts segment names such as `directory`, `git`, `model`, `context`, `context_warning`, `context_critical`, `tokens`; `custom` uses the `dark` palette with these overrides.
 
-Environment: `PIGO_STATUSLINE_STYLE`, `PIGO_STATUSLINE_THEME`, `PIGO_STATUSLINE_BAR`, `PIGO_STATUSLINE_CHARSET`, `PIGO_STATUSLINE_DIR_STYLE`, `PIGO_STATUSLINE_CONFIG`, `PIGO_STATUSLINE_COLOR` (`truecolor` | `256`).
+Flags: `--style`, `--theme`, `--bar`, `--charset`, `--dir-style`, `--compact-at`, `--colors '<json>'`, `--config <path>`, `--settings <path>` (for `setup`), `--bin <path>` (for `setup`).
+
+Environment: `PIGO_STATUSLINE_STYLE`, `PIGO_STATUSLINE_THEME`, `PIGO_STATUSLINE_BAR`, `PIGO_STATUSLINE_CHARSET`, `PIGO_STATUSLINE_DIR_STYLE`, `PIGO_STATUSLINE_CONFIG`, `PIGO_STATUSLINE_COLOR` (`truecolor`/`24bit` force 24-bit color; any other value forces 256-color).
 
 ## Development
 
@@ -77,4 +80,4 @@ go test ./...
 go vet ./...
 ```
 
-Theme definitions are copied from agybar (`internal/theme`), MIT licensed.
+Theme definitions are adapted from agybar, MIT licensed.
